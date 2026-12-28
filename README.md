@@ -143,7 +143,3 @@ Resultado esperado / Expected body
 - Portfólio: [portfolionatan.vercel.app](https://portfolionatan.vercel.app/)
 
 - E-mail: [natandaluz01@gmail.com](mailto:natandaluz01@gmail.com)
-
-## Licença / License
-
-Este projeto ainda não tem licença definida. / This project does not currently have a defined license.
