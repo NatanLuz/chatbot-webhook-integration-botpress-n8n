@@ -1,176 +1,140 @@
-# Webhook Integration for Botpress Chatbot + n8n
+# Conecta Sul Internet | Botpress + n8n
 
 ![Botpress](https://img.shields.io/badge/Botpress-Chatbot-blue)
 ![n8n](https://img.shields.io/badge/n8n-Automation-orange)
 ![Docker](https://img.shields.io/badge/Docker-Container-blue)
 ![Webhooks](https://img.shields.io/badge/Webhooks-HTTP-green)
 
-## 📖 About the project
+[Português](#português) · [English](#english) · [Webhook](#webhook) · [Capturas / Screenshots](#screenshots)
 
-**Chatbot Webhook Integration** demonstrates the integration between a chatbot developed in Botpress and an automation workflow created in n8n. Communication between the systems takes place through HTTP Webhooks, while the automation environment can run in a Docker container.
+## Português
 
-The application simulates the automated customer service of the fictional company **Conecta Sul Internet**. The solution separates the conversational interface, managed by Botpress, from the processing logic, handled by n8n workflows. This separation results in a decoupled, modular, and organized architecture.
+Como encaminhar uma solicitação para o setor certo sem repetir a lógica de atendimento em cada conversa? Nesta simulação de um provedor de internet, o **Botpress** apresenta o menu e conduz a conversa. O **n8n** recebe a escolha por HTTP, aplica uma regra por setor e devolve a próxima pergunta em JSON.
 
-The goal of this project is to demonstrate, in a practical way, how chatbot platforms can serve as an entry interface for automated processes and integrations between services.
+Por exemplo, ao escolher **Financeiro**, o cliente recebe uma pergunta sobre boleto, pagamento ou plano. O projeto demonstra a triagem inicial por regras. As mensagens de encaminhamento e abertura de chamado são simuladas.
 
-## Integration architecture
+### Como executar
 
-```text
-User
-  ↓
-Chatbot (Botpress)
-  ↓
-Webhook HTTP
-  ↓
-n8n (Workflow Automation)
-  ↓
-Switch Node
-  ↓
-Respond to Webhook
-  ↓
-Response to the chatbot
-```
+1. Use Git, Docker com Compose e acesso ao Botpress Studio. Execute os [comandos de instalação](#setup) e abra o [editor local do n8n](http://localhost:5678).
+2. Importe [n8n/workflow.json](n8n/workflow.json). Abra o nó **Webhook** e copie a URL adequada ao [modo de teste ou ativo](#webhook).
+3. Importe [conecta-sul-chatbot.bpz](botpress/conecta-sul-chatbot.bpz) no Botpress Studio. **Antes de conversar com o bot**, substitua a URL fixa do n8n Cloud em todas as chamadas `axios.post` pela URL da sua instância. Confira os três setores e o trecho que usa `event.preview`.
+4. Se o Botpress rodar na nuvem, use uma URL HTTPS acessível a partir dele. O endereço `localhost` do seu computador só serve para o teste local. Restrinja o acesso ao webhook e não exponha o editor do n8n.
+5. Teste primeiro o [POST de exemplo](#local-test). Depois selecione cada setor no chatbot e confira a execução no n8n. Compare o campo `response` com a mensagem exibida no Botpress. Use dados fictícios.
 
-### Application flow
+### Falhas e limites
 
-1. The user starts the conversation;
-2. the chatbot presents the available departments;
-3. Botpress sends an HTTP request to n8n;
-4. the Webhook Node receives the request;
-5. the Switch Node identifies the selected department;
-6. the corresponding workflow is executed;
-7. Respond to Webhook returns a JSON response;
-8. Botpress presents the response to the user.
+- O nó **Switch** compara `$json.body.message` com os três valores exatos da tabela. Não há saída padrão para valores ausentes ou desconhecidos. Teste também `{"message":"financeiro"}` e `{}` e confira se alguma rota foi acionada. O fluxo não define um erro JSON padronizado nesses casos.
+- Os três trechos de setor têm respostas locais para falhas de requisição. Por exemplo, se a chamada do Financeiro falhar, o bot pode exibir “Setor Financeiro — como posso ajudar?”. Essa mensagem sozinha não confirma que o webhook funcionou. A chamada com `event.preview` não possui o mesmo tratamento local.
+- O webhook exportado não define autenticação. Para uso externo, configure a autenticação nos dois lados e mantenha credenciais fora dos arquivos exportados. O fluxo usa regras fixas e dispensa um modelo de linguagem.
 
-## ✨ Features
+## English
 
-- Chatbot developed in Botpress Studio;
-- customer service menu for Technical Support, Finance, and Sales;
-- department-specific workflows;
-- communication between Botpress and n8n through HTTP Webhooks;
-- automated request processing in n8n;
-- department-based routing with the Switch Node;
-- responses returned in JSON format by Respond to Webhook;
-- n8n running in a Docker environment;
-- chatbot export in `.bpz` format;
-- workflow export in `.json` format;
-- modular workflow-based architecture.
+This demo routes customer requests for a fictional internet provider. **Botpress** manages the conversation and sends a department selection to **n8n**. A **Switch** node matches the selection and returns a department-specific prompt as JSON. For example, Finance asks whether the customer needs help with a bill, a payment or a plan. Ticket creation and handoffs are simulated.
 
-## 🖼️ Screenshots
+### Run the demo
 
-### Botpress architecture
+1. Install Git and Docker with Compose and use a Botpress Studio account. Run the [setup commands](#setup) and open the [local n8n editor](http://localhost:5678).
+2. Import [n8n/workflow.json](n8n/workflow.json). Open **Webhook** and copy the [test or active URL](#webhook).
+3. Import [conecta-sul-chatbot.bpz](botpress/conecta-sul-chatbot.bpz). **Before starting a chat**, replace the hardcoded n8n Cloud URL in every `axios.post` call with your own URL. Check all three department handlers and the code using `event.preview`.
+4. A cloud-hosted bot needs a reachable HTTPS endpoint. Your computer’s `localhost` is for local checks. Restrict webhook access and keep the n8n editor private.
+5. Run the [sample POST](#local-test), then select each department in Botpress. Check the matching n8n execution and compare the returned `response` with the displayed message. Use synthetic data.
 
-![Botpress architecture](docs/arquiteturabotpress.png)
+### Failure modes and scope
 
-### Workflow structure
+- The **Switch** matches `$json.body.message` exactly, including case and accents. There is no default branch or standard JSON error for missing or unknown values. Try `{"message":"financeiro"}` and `{}` and inspect the execution.
+- Each department handler has a local fallback for failed requests. A visible reply alone does not prove the webhook ran. The separate call using `event.preview` lacks the same local error handler.
+- The exported webhook has no authentication configured. Before external use, configure authentication on both ends and keep secrets out of exports. Routing is rule-based and requires no LLM.
 
-![Workflow structure in Botpress](docs/arquiteturabotpress2.png)
+## Setup
 
-### n8n automation
-
-![Automation implemented in n8n](docs/automacaon8n.png)
-
-### n8n workflow
-
-![Workflow configured in n8n](docs/n8n-workflow.png)
-
-### Chatbot test
-
-![Chatbot running](docs/testechatbot.png)
-
-## 🚀 Technologies
-
-- **Botpress Studio:** creation of the chatbot's conversational interface and flows;
-- **n8n:** request processing and workflow automation;
-- **Docker:** running n8n in an isolated and reproducible environment;
-- **HTTP Webhooks:** communication between Botpress and n8n;
-- **JSON:** format used to exchange data between the systems.
-
-## ⚙️ How to run
-
-### Prerequisites
-
-- Git;
-- Docker;
-- Docker Compose;
-- access to Botpress Studio.
-
-### Clone the repository
-
-```bash
+```sh
 git clone https://github.com/NatanLuz/chatbot-webhook-integration-botpress-n8n.git
 cd chatbot-webhook-integration-botpress-n8n
-```
-
-You can also download the files directly from GitHub.
-
-### Run n8n with Docker
-
-Start the container in the background:
-
-```bash
-docker run -d --name n8n -p 5678:5678 n8nio/n8n
-```
-
-After it starts, access the dashboard at:
-
-```text
-http://localhost:5678
-```
-
-### Run n8n with Docker Compose
-
-Alternatively, run this command from the project root:
-
-```bash
 docker compose up -d
 ```
 
-The service will start in the background through the `docker-compose.yml` file, exposing port `5678`, using the persistent `n8n_data` volume, and applying the `restart: unless-stopped` restart policy.
+[Docker Compose](docker-compose.yml) · Porta / Port `5678` · Volume `n8n_data` · Parar / Stop: `docker compose down`
 
-### Import the workflow into n8n
+## Webhook
 
-1. Open `http://localhost:5678`;
-2. select **Import Workflow**;
-3. import the `n8n/workflow.json` file.
-
-### Import the chatbot into Botpress
-
-1. Open Botpress Studio;
-2. select **Import Bot**;
-3. import the `botpress/conecta-sul-chatbot.bpz` file.
-
-## 📂 Project structure
-
-The repository keeps the chatbot export, workflow export, and documentation images in separate directories:
-
-```text
-.
-├── botpress/
-│   └── conecta-sul-chatbot.bpz
-├── n8n/
-│   └── workflow.json
-├── docs/
-│   ├── arquiteturabotpress.png
-│   ├── arquiteturabotpress2.png
-│   ├── automacaon8n.png
-│   ├── n8n-workflow.png
-│   └── testechatbot.png
-└── README.md
+```mermaid
+flowchart TD
+  A[Botpress] -->|POST JSON| B[Webhook]
+  B --> C{Switch}
+  C -->|Suporte Técnico| D[Respond to Webhook]
+  C -->|Financeiro| E[Respond to Webhook1]
+  C -->|Vendas| F[Respond to Webhook2]
+  D --> G[Botpress: workflow.resposta]
+  E --> G
+  F --> G
 ```
 
-- `botpress/conecta-sul-chatbot.bpz`: chatbot export;
-- `n8n/workflow.json`: automation workflow export;
-- `docs/`: solution diagrams and screenshots;
-- `README.md`: project technical documentation.
+**HTTP POST** · `Content-Type: application/json` · `workflow.resposta = response.data.response`
 
-## 🌐 Deployment
+| Modo / Mode | Caminho / Path | Uso / Usage |
+|---|---|---|
+| Teste / Test | `/webhook-test/chatbot` | Inicie a escuta no editor antes do POST. / Start listening in the editor before sending the POST. |
+| Ativo / Live | `/webhook/chatbot` | Publique ou ative o fluxo. / Publish or activate the workflow. |
 
-This is a platform integration project. n8n can run locally with Docker or be hosted on a compatible server. Botpress can be used locally or in its cloud environment, depending on the edition being used.
+Use a URL exibida pelo nó Webhook na sua instância. / Use the URL shown by the Webhook node in your instance.
 
-For a production environment, the architecture can be adapted by publishing the services, configuring the Webhook URLs, persisting n8n data, and applying the necessary security controls.
+### Payloads
 
-## 👤 Author
+| Setor / Department | Entrada / Request | Saída / Response |
+|---|---|---|
+| Suporte Técnico | `{"message":"Suporte Técnico"}` | `{"response":"Vou te encaminhar para o suporte técnico. Pode descrever o problema?"}` |
+| Financeiro | `{"message":"Financeiro"}` | `{"response":"Para assuntos financeiros, como posso te ajudar? Boleto, pagamento ou plano?"}` |
+| Vendas | `{"message":"Vendas"}` | `{"response":"Temos planos a partir de R$79/mês. Qual região você está para verificar disponibilidade?"}` |
+
+<a id="local-test"></a>
+
+### Teste local / Local test
+
+Bash · URL de teste padrão / Default test URL
+
+```bash
+curl -i -X POST http://localhost:5678/webhook-test/chatbot \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Financeiro"}'
+```
+
+PowerShell
+
+```powershell
+Invoke-RestMethod -Method Post -Uri 'http://localhost:5678/webhook-test/chatbot' -ContentType 'application/json' -Body '{"message":"Financeiro"}'
+```
+
+Resultado esperado / Expected body
+
+```json
+{
+  "response": "Para assuntos financeiros, como posso te ajudar? Boleto, pagamento ou plano?"
+}
+```
+
+## Screenshots
+
+### Menu principal / Main menu
+
+![Botpress architecture](docs/arquiteturabotpress.png)
+
+### Suporte técnico / Technical support
+
+![Workflow structure in Botpress](docs/arquiteturabotpress2.png)
+
+### Automação / Automation
+
+![Automation implemented in n8n](docs/automacaon8n.png)
+
+### Fluxo do n8n / n8n workflow
+
+![Workflow configured in n8n](docs/n8n-workflow.png)
+
+### Teste do chatbot / Chatbot test
+
+![Chatbot running](docs/testechatbot.png)
+
+## Autor / Author
 
 **Natan Da Luz**
 
@@ -180,6 +144,6 @@ For a production environment, the architecture can be adapted by publishing the 
 
 - E-mail: [natandaluz01@gmail.com](mailto:natandaluz01@gmail.com)
 
-## 📄 License
+## Licença / License
 
-This project does not currently have a defined license.
+Este projeto ainda não tem licença definida. / This project does not currently have a defined license.
